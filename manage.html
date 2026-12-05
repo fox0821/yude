@@ -700,7 +700,7 @@ let CURRENT_ROLE = 'staff';
 function enterManage(username, role) {
   CURRENT_ROLE = role || 'staff';
   document.getElementById('loginScreen').style.display  = 'none';
-  document.getElementById('manageScreen').style.display = '';
+  document.getElementById('manageScreen').style.display = 'block';
 
   const roleLabel = CURRENT_ROLE === 'admin' ? '管理員' : '員工';
   document.getElementById('navUser').textContent = `${username}（${roleLabel}）`;
