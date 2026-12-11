@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>昱良品 後台管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap">
+<style>
+:root {
+  --bg:       #f5f5f3;
+  --white:    #ffffff;
+  --border:   #e5e5e3;
+  --ink:      #1a1a1a;
+  --muted:    #6b6b6b;
+  --primary:  #2d5986;
+  --primary-h:#1e3f63;
+  --danger:   #c0392b;
+  --danger-h: #96281b;
+  --success:  #27ae60;
+  --badge-new:#e8f5e9;
+  --badge-out:#fdecea;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.6; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: inherit; border: none; }
+
+/* ── Login ── */
+#loginScreen {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+}
+.login-box {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 40px;
+  width: 360px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+}
+.login-logo { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.login-sub  { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
+.login-box label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 6px; color: var(--muted); letter-spacing: .05em; }
+.login-box input[type="password"] {
+  width: 100%; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; font-family: inherit;
+  outline: none; transition: border .2s;
+  margin-bottom: 20px;
+}
+.login-box input[type="password"]:focus,
+.login-box input[type="text"]:focus { border-color: var(--primary); }
+.login-btn {
+  width: 100%; padding: 11px;
+  background: var(--primary); color: #fff;
+  border-radius: 6px; font-size: 14px; font-weight: 500;
+  transition: background .2s;
+}
+.login-btn:hover { background: var(--primary-h); }
+.login-err { color: var(--danger); font-size: 13px; margin-top: 12px; display: none; }
+
+/* ── Layout ── */
+#adminScreen { display: none; min-height: 100vh; }
+.admin-nav {
+  background: var(--primary);
+  color: #fff;
+  padding: 0 28px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.admin-nav-title { font-weight: 700; font-size: 16px; }
+.admin-nav-right { display: flex; align-items: center; gap: 20px; font-size: 13px; }
+.nav-link { opacity: .8; cursor: pointer; }
+.nav-link:hover { opacity: 1; }
+.logout-btn {
+  background: rgba(255,255,255,.15); color: #fff;
+  padding: 5px 14px; border-radius: 5px; font-size: 13px;
+  transition: background .2s;
+}
+.logout-btn:hover { background: rgba(255,255,255,.25); }
+
+.admin-body { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+/* ── Page tabs ── */
+.page-tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 2px solid var(--border); }
+.page-tab {
+  padding: 10px 20px; font-size: 14px; font-weight: 500; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -2px; cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.page-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* ── Section header ── */
+.sec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.sec-title  { font-size: 18px; font-weight: 700; }
+.btn-primary {
+  background: var(--primary); color: #fff;
+  padding: 9px 20px; border-radius: 6px; font-size: 13px; font-weight: 500;
+  transition: background .2s;
+}
+.btn-primary:hover { background: var(--primary-h); }
+.btn-danger {
+  background: var(--danger); color: #fff;
+  padding: 6px 14px; border-radius: 5px; font-size: 12px;
+  transition: background .2s;
+}
+.btn-danger:hover { background: var(--danger-h); }
+.btn-ghost {
+  background: none; color: var(--primary);
+  padding: 6px 14px; border-radius: 5px; font-size: 12px;
+  border: 1px solid var(--primary); transition: background .2s;
+}
+.btn-ghost:hover { background: #edf2f8; }
+
+/* ── Toast ── */
+#toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--ink); color: #fff;
+  padding: 12px 20px; border-radius: 8px;
+  font-size: 13px; opacity: 0; pointer-events: none;
+  transition: opacity .3s; z-index: 999;
+}
+#toast.show { opacity: 1; }
+
+/* ── Product table ── */
+.prod-table { width: 100%; border-collapse: collapse; background: var(--white); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.prod-table th {
+  background: #f0f4f8; text-align: left;
+  padding: 12px 16px; font-size: 12px; font-weight: 600;
+  color: var(--muted); letter-spacing: .05em; border-bottom: 1px solid var(--border);
+}
+.prod-table td {
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+  font-size: 13px; vertical-align: middle;
+}
+.prod-table tr:last-child td { border-bottom: none; }
+.prod-table tr:hover td { background: #f8f9fb; }
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 500;
+}
+.badge-ok  { background: var(--badge-new); color: var(--success); }
+.badge-out { background: var(--badge-out); color: var(--danger); }
+.prod-actions { display: flex; gap: 8px; }
+.loading-row td { text-align: center; padding: 48px; color: var(--muted); }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--white); border-radius: 10px;
+  width: 620px; max-width: 95vw; max-height: 90vh;
+  overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.18);
+  transform: translateY(12px); transition: transform .2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title { font-size: 16px; font-weight: 700; }
+.modal-close { font-size: 20px; color: var(--muted); cursor: pointer; line-height: 1; }
+.modal-close:hover { color: var(--ink); }
+.modal-body { padding: 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+/* ── Form ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-full  { grid-column: 1 / -1; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: .04em; }
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 13px; font-family: inherit; outline: none; transition: border .2s;
+  background: var(--white); color: var(--ink);
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--primary); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.form-check { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+.form-check input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+.form-check label { font-size: 13px; color: var(--ink); cursor: pointer; }
+
+/* ── Stats ── */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 8px; padding: 20px 24px;
+}
+.stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--primary); }
+
+@media (max-width: 600px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr; }
+  .admin-body { padding: 20px 16px; }
+  .modal { width: 100%; border-radius: 10px 10px 0 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Login Screen ── -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">昱良品</div>
+    <div class="login-sub">後台管理系統</div>
+
+    <!-- 登入表單 -->
+    <div id="formLogin">
+      <label>帳號</label>
+      <input type="text" id="loginUser" placeholder="請輸入帳號"
+             style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;outline:none;transition:border .2s;margin-bottom:12px;"
+             onkeydown="if(event.key==='Enter')document.getElementById('loginPwd').focus()">
+      <label>密碼</label>
+      <input type="password" id="loginPwd" placeholder="請輸入密碼"
+             onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="login-btn" onclick="doLogin()">登入</button>
+      <div class="login-err" id="loginErr"></div>
+      <p style="text-align:center;margin-top:16px;font-size:12px;color:var(--muted);">
+        還沒有帳號？<span style="color:var(--primary);cursor:pointer;" onclick="switchForm('register')">使用邀請碼註冊</span>
+      </p>
+    </div>
+
+    <!-- 註冊表單 -->
+    <div id="formRegister" style="display:none;">
+      <label>帳號</label>
+      <input type="text" id="regUser" placeholder="請輸入帳號（英文數字）"
+             style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;outline:none;transition:border .2s;margin-bottom:12px;">
+      <label>密碼</label>
+      <input type="password" id="regPwd" placeholder="至少 6 個字元"
+             style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;outline:none;transition:border .2s;margin-bottom:12px;">
+      <label>邀請碼</label>
+      <input type="text" id="regCode" placeholder="請輸入邀請碼"
+             onkeydown="if(event.key==='Enter')doRegister()">
+      <button class="login-btn" style="margin-top:4px;" onclick="doRegister()">註冊帳號</button>
+      <div class="login-err" id="regErr"></div>
+      <p style="text-align:center;margin-top:16px;font-size:12px;color:var(--muted);">
+        已有帳號？<span style="color:var(--primary);cursor:pointer;" onclick="switchForm('login')">返回登入</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Admin Screen ── -->
+<div id="adminScreen">
+  <nav class="admin-nav">
+    <div class="admin-nav-title">昱良品 後台管理</div>
+    <div class="admin-nav-right">
+      <span id="navUser" style="font-size:13px;opacity:.7;"></span>
+      <span class="nav-link" onclick="showTab('products')">商品管理</span>
+      <span class="nav-link" onclick="showTab('orders')">訂單管理</span>
+      <button class="logout-btn" onclick="doLogout()">登出</button>
+    </div>
+  </nav>
+
+  <div class="admin-body">
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">商品總數</div>
+        <div class="stat-value" id="statProducts">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">售罄商品</div>
+        <div class="stat-value" id="statSoldOut">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">訂單總數</div>
+        <div class="stat-value" id="statOrders">—</div>
+      </div>
+    </div>
+
+    <!-- Page tabs -->
+    <div class="page-tabs">
+      <div class="page-tab active" id="tab-products" onclick="showTab('products')">商品管理</div>
+      <div class="page-tab"        id="tab-orders"   onclick="showTab('orders')">訂單管理</div>
+    </div>
+
+    <!-- Products Section -->
+    <div id="secProducts">
+      <div class="sec-header">
+        <div class="sec-title">商品列表</div>
+        <button class="btn-primary" onclick="openAddModal()">＋ 新增商品</button>
+      </div>
+      <table class="prod-table" id="prodTable">
+        <thead>
+          <tr>
+            <th>商品編號</th>
+            <th>名稱</th>
+            <th>分類</th>
+            <th>售價</th>
+            <th>庫存</th>
+            <th>狀態</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="prodTbody">
+          <tr class="loading-row"><td colspan="7">載入中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Orders Section -->
+    <div id="secOrders" style="display:none;">
+      <div class="sec-header">
+        <div class="sec-title">訂單列表</div>
+      </div>
+      <table class="prod-table">
+        <thead>
+          <tr>
+            <th>訂單編號</th>
+            <th>會員 ID</th>
+            <th>總金額</th>
+            <th>訂單狀態</th>
+            <th>付款狀態</th>
+            <th>下單時間</th>
+          </tr>
+        </thead>
+        <tbody id="orderTbody">
+          <tr class="loading-row"><td colspan="6">載入中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Product Modal ── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">新增商品</div>
+      <div class="modal-close" onclick="closeAddModal()">×</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>商品名稱 *</label>
+          <input type="text" id="f_name" placeholder="例：有機冷壓椰子油">
+        </div>
+        <div class="form-group">
+          <label>英文名稱</label>
+          <input type="text" id="f_name_en" placeholder="Organic Coconut Oil">
+        </div>
+        <div class="form-group">
+          <label>分類 *</label>
+          <select id="f_category">
+            <option value="">請選擇</option>
+            <option value="食品">食品</option>
+            <option value="飲品">飲品</option>
+            <option value="日用品">日用品</option>
+            <option value="清潔">清潔</option>
+            <option value="保養">保養</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>品牌</label>
+          <input type="text" id="f_brand" placeholder="品牌名稱">
+        </div>
+        <div class="form-group">
+          <label>售價 (NT$) *</label>
+          <input type="number" id="f_price" placeholder="280" min="0">
+        </div>
+        <div class="form-group">
+          <label>單位</label>
+          <input type="text" id="f_unit" placeholder="瓶 / 包 / 盒 / 組">
+        </div>
+        <div class="form-group">
+          <label>重量 / 容量</label>
+          <input type="text" id="f_weight" placeholder="500ml">
+        </div>
+        <div class="form-group">
+          <label>產地</label>
+          <input type="text" id="f_origin" placeholder="台灣">
+        </div>
+        <div class="form-group">
+          <label>庫存數量</label>
+          <input type="number" id="f_stock" placeholder="0" min="0" value="0">
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <div class="form-check">
+            <input type="checkbox" id="f_sold_out">
+            <label for="f_sold_out">標示為售罄</label>
+          </div>
+        </div>
+        <div class="form-group form-full">
+          <label>短描述</label>
+          <input type="text" id="f_desc" placeholder="一句話介紹商品">
+        </div>
+        <div class="form-group form-full">
+          <label>詳細描述</label>
+          <textarea id="f_desc_long" placeholder="商品詳細說明…"></textarea>
+        </div>
+        <div class="form-group form-full">
+          <label>成分 / 材料</label>
+          <input type="text" id="f_ingredients" placeholder="100% 椰子">
+        </div>
+        <div class="form-group form-full">
+          <label>規格選項</label>
+          <input type="text" id="f_specs" placeholder="500ml, 1000ml">
+          <div class="form-hint">多個規格請用逗號分隔</div>
+        </div>
+        <div class="form-group form-full">
+          <label>標籤</label>
+          <input type="text" id="f_tags" placeholder="有機, 熱銷, 新品">
+          <div class="form-hint">多個標籤請用逗號分隔</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeAddModal()">取消</button>
+      <button class="btn-primary" id="submitBtn" onclick="submitProduct()">新增商品</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+const API_BASE = 'https://yuliang-api.lace-foot0p.workers.dev';
+
+/* ── Helpers ── */
+function authHeader() {
+  const t = sessionStorage.getItem('ylp_jwt');
+  return t ? { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' }
+           : { 'Content-Type': 'application/json' };
+}
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = msg ? '' : 'none';
+}
+function switchForm(name) {
+  document.getElementById('formLogin').style.display    = name === 'login'    ? '' : 'none';
+  document.getElementById('formRegister').style.display = name === 'register' ? '' : 'none';
+  showErr('loginErr', ''); showErr('regErr', '');
+}
+function enterAdmin(username) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminScreen').style.display = '';
+  document.getElementById('navUser').textContent = '👤 ' + username;
+  loadAll();
+}
+
+/* ── Login ── */
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPwd').value;
+  if (!username || !password) { showErr('loginErr', '請填寫帳號與密碼'); return; }
+
+  try {
+    const res  = await fetch(`${API_BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (data.success && data.token) {
+      sessionStorage.setItem('ylp_jwt',  data.token);
+      sessionStorage.setItem('ylp_user', data.username);
+      enterAdmin(data.username);
+    } else {
+      showErr('loginErr', data.error || '帳號或密碼錯誤');
+    }
+  } catch(e) {
+    showErr('loginErr', '連線失敗，請稍後再試');
+  }
+}
+
+/* ── Register ── */
+async function doRegister() {
+  const username    = document.getElementById('regUser').value.trim();
+  const password    = document.getElementById('regPwd').value;
+  const invite_code = document.getElementById('regCode').value.trim();
+  if (!username || !password || !invite_code) { showErr('regErr', '請填寫所有欄位'); return; }
+  if (password.length < 6) { showErr('regErr', '密碼至少需 6 個字元'); return; }
+
+  try {
+    const res  = await fetch(`${API_BASE}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, invite_code }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      showErr('regErr', '');
+      // 自動切換到登入頁並帶入帳號
+      document.getElementById('loginUser').value = username;
+      switchForm('login');
+      showErr('loginErr', '');
+      document.getElementById('loginPwd').focus();
+      toast('✅ 帳號建立成功，請登入');
+    } else {
+      showErr('regErr', data.error || '註冊失敗，請再試一次');
+    }
+  } catch(e) {
+    showErr('regErr', '連線失敗，請稍後再試');
+  }
+}
+
+/* ── Logout ── */
+function doLogout() {
+  sessionStorage.removeItem('ylp_jwt');
+  sessionStorage.removeItem('ylp_user');
+  location.reload();
+}
+
+/* ── Auto-login if JWT exists ── */
+(async () => {
+  const token = sessionStorage.getItem('ylp_jwt');
+  const user  = sessionStorage.getItem('ylp_user');
+  if (!token) return;
+  try {
+    const res  = await fetch(`${API_BASE}/api/auth/me`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await res.json();
+    if (data.username) {
+      enterAdmin(data.username);
+    } else {
+      sessionStorage.removeItem('ylp_jwt');
+      sessionStorage.removeItem('ylp_user');
+    }
+  } catch(e) {
+    // 若網路失敗，仍顯示登入畫面
+  }
+})();
+
+/* ── Tab switching ── */
+function showTab(name) {
+  ['products','orders'].forEach(t => {
+    document.getElementById('sec' + cap(t)).style.display = t === name ? '' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+  });
+}
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ── Toast ── */
+function toast(msg, duration = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+/* ── Load all data ── */
+async function loadAll() {
+  await Promise.all([loadProducts(), loadOrders()]);
+}
+
+/* ── Products ── */
+let PRODUCTS = [];
+async function loadProducts() {
+  try {
+    const res  = await fetch(`${API_BASE}/api/products`);
+    const data = await res.json();
+    PRODUCTS   = data.products || [];
+    renderProducts();
+    document.getElementById('statProducts').textContent = PRODUCTS.length;
+    document.getElementById('statSoldOut').textContent  = PRODUCTS.filter(p => p.sold_out).length;
+  } catch(e) {
+    document.getElementById('prodTbody').innerHTML =
+      '<tr class="loading-row"><td colspan="7">載入失敗，請重新整理。</td></tr>';
+  }
+}
+
+function renderProducts() {
+  const tbody = document.getElementById('prodTbody');
+  if (!PRODUCTS.length) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="7">尚無商品</td></tr>';
+    return;
+  }
+  tbody.innerHTML = PRODUCTS.map(p => `
+    <tr>
+      <td><code style="font-size:12px;color:var(--muted);">${p.product_id}</code></td>
+      <td><strong>${p.name}</strong>${p.name_en ? `<br><span style="font-size:11px;color:var(--muted);">${p.name_en}</span>` : ''}</td>
+      <td>${p.category || '—'}</td>
+      <td>NT$${Number(p.price).toLocaleString()}</td>
+      <td>${p.stock ?? '—'}</td>
+      <td><span class="badge ${p.sold_out ? 'badge-out' : 'badge-ok'}">${p.sold_out ? '售罄' : '販售中'}</span></td>
+      <td>
+        <div class="prod-actions">
+          <button class="btn-danger" onclick="deleteProduct('${p.product_id}')">刪除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* ── Orders ── */
+async function loadOrders() {
+  try {
+    const res  = await fetch(`${API_BASE}/api/orders/all`).catch(() => null);
+    // orders/all 端點尚未實作，改從 Sheets 讀取所有訂單
+    // 暫時用空陣列
+    const orders = [];
+    document.getElementById('statOrders').textContent = orders.length;
+    renderOrders(orders);
+  } catch(e) {
+    document.getElementById('orderTbody').innerHTML =
+      '<tr class="loading-row"><td colspan="6">載入失敗。</td></tr>';
+  }
+}
+
+function renderOrders(orders) {
+  const tbody = document.getElementById('orderTbody');
+  if (!orders.length) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="6">尚無訂單</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><code style="font-size:12px;">${o.order_id}</code></td>
+      <td>${o.user_id}</td>
+      <td>NT$${Number(o.total_amount).toLocaleString()}</td>
+      <td>${o.status}</td>
+      <td>${o.payment_status}</td>
+      <td>${o.created_at}</td>
+    </tr>
+  `).join('');
+}
+
+/* ── Add Product Modal ── */
+function openAddModal() {
+  document.getElementById('addModal').classList.add('open');
+  document.getElementById('f_name').focus();
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  clearForm();
+}
+function clearForm() {
+  ['f_name','f_name_en','f_brand','f_price','f_unit','f_weight',
+   'f_origin','f_stock','f_desc','f_desc_long','f_ingredients','f_specs','f_tags']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_category').value  = '';
+  document.getElementById('f_sold_out').checked = false;
+  document.getElementById('f_stock').value = '0';
+}
+
+async function submitProduct() {
+  const name     = document.getElementById('f_name').value.trim();
+  const price    = document.getElementById('f_price').value.trim();
+  const category = document.getElementById('f_category').value;
+
+  if (!name || !price || !category) {
+    toast('請填寫商品名稱、分類及售價');
+    return;
+  }
+
+  const specsRaw = document.getElementById('f_specs').value.trim();
+  const tagsRaw  = document.getElementById('f_tags').value.trim();
+  const specs    = specsRaw ? specsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const tags     = tagsRaw  ? tagsRaw.split(',').map(s => s.trim()).filter(Boolean)  : [];
+
+  const payload = {
+    name,
+    name_en:          document.getElementById('f_name_en').value.trim(),
+    category,
+    brand:            document.getElementById('f_brand').value.trim(),
+    price:            Number(price),
+    unit:             document.getElementById('f_unit').value.trim(),
+    weight_volume:    document.getElementById('f_weight').value.trim(),
+    origin:           document.getElementById('f_origin').value.trim(),
+    description:      document.getElementById('f_desc').value.trim(),
+    description_long: document.getElementById('f_desc_long').value.trim(),
+    ingredients:      document.getElementById('f_ingredients').value.trim(),
+    specs,
+    stock:            Number(document.getElementById('f_stock').value) || 0,
+    sold_out:         document.getElementById('f_sold_out').checked,
+    tags,
+  };
+
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = '新增中…';
+  btn.disabled    = true;
+
+  try {
+    const res  = await fetch(`${API_BASE}/api/products`, {
+      method:  'POST',
+      headers: authHeader(),
+      body:    JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast(`✅ 商品已新增（${data.product_id}）`);
+      closeAddModal();
+      await loadProducts();
+    } else {
+      toast('新增失敗：' + (data.error || '未知錯誤'));
+    }
+  } catch(e) {
+    toast('新增失敗，請檢查網路連線');
+  } finally {
+    btn.textContent = '新增商品';
+    btn.disabled    = false;
+  }
+}
+
+/* ── Delete Product ── */
+async function deleteProduct(id) {
+  if (!confirm(`確定要刪除商品 ${id} 嗎？此動作無法復原。`)) return;
+  try {
+    const res  = await fetch(`${API_BASE}/api/products/${id}`, {
+      method: 'DELETE', headers: authHeader()
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast(`🗑 商品 ${id} 已刪除`);
+      await loadProducts();
+    } else {
+      toast('刪除失敗：' + (data.error || '未知錯誤'));
+    }
+  } catch(e) {
+    toast('刪除失敗，請檢查網路連線');
+  }
+}
+</script>
+</body>
+</html>
